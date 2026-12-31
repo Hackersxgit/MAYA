@@ -1,4 +1,3 @@
-
 name: Build MAYA APK
 
 on:
@@ -40,8 +39,28 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          cat > /tmp/maya-jvm.gradle <<'EOF'
+          allprojects {
+            tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+              sourceCompatibility = '17'
+              targetCompatibility = '17'
+            }
+            tasks.configureEach { task ->
+              if (task.name.toLowerCase().contains('kotlin')) {
+                task.doFirst {
+                  if (task.hasProperty('kotlinOptions')) {
+                    task.kotlinOptions.jvmTarget = '17'
+                  }
+                }
+              }
+            }
+          }
+          EOF
+
       - name: Build APK
-        run: gradle -p extracted/MAYA assembleDebug
+        run: gradle -I /tmp/maya-jvm.gradle -p extracted/MAYA assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
